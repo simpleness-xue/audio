@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>音频处理</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div id="page-shell" class="page-shell">
+    <main class="layout">
+      <section class="card control-card">
+        <div class="card__head">
+          <h2>导入与配置</h2>
+        </div>
+        <div class="control-grid">
+          <div class="subcard">
+            <div class="subcard__head">
+              <h3>导入任务</h3>
+              <p>支持导入文件、导入文件夹、删除选中和清空任务列表。</p>
+            </div>
+            <div class="button-grid button-grid--triple">
+              <button id="import-files-btn" class="btn btn--primary">导入文件</button>
+              <button id="import-folder-btn" class="btn btn--primary">导入文件夹</button>
+              <button id="open-output-btn" class="btn btn--ghost">打开输出目录</button>
+              <button id="remove-selected-btn" class="btn btn--ghost">移除选中</button>
+              <button id="clear-all-btn" class="btn btn--ghost">清空列表</button>
+              <button id="exit-app-btn" class="btn btn--danger">退出程序</button>
+            </div>
+          </div>
+
+          <div class="subcard">
+            <div class="subcard__head">
+              <h3>输出与裁剪</h3>
+              <p>统一设置输出目录和默认裁剪余量。</p>
+            </div>
+            <div class="field-stack">
+              <label class="field">
+                <span>输出目录</span>
+                <div class="field__inline">
+                  <input id="output-dir-input" type="text" placeholder="请选择输出目录">
+                  <button id="select-output-btn" class="btn btn--ghost">选择目录</button>
+                </div>
+              </label>
+
+              <div class="margin-grid">
+                <label class="field field--compact">
+                  <span>段前余量</span>
+                  <input id="trim-lead-input" type="number" min="0" max="3000" step="10">
+                </label>
+                <label class="field field--compact">
+                  <span>段后余量</span>
+                  <input id="trim-tail-input" type="number" min="0" max="3000" step="10">
+                </label>
+                <label class="field field--compact">
+                  <span>裁剪模型精度</span>
+                  <select id="trim-model-precision-select">
+                    <option value="normal">普通精度（推荐）</option>
+                    <option value="high">高精度（较慢，需复核）</option>
+                  </select>
+                </label>
+                <label class="switch trim-sample-guidance-switch">
+                  <input id="trim-sample-guided-toggle" type="checkbox">
+                  <span>样本辅助判断</span>
+                </label>
+                <button id="save-margins-btn" class="btn btn--ghost">保存余量</button>
+              </div>
+              <div class="trim-sample-guidance-footer">
+                <p id="trim-sample-guided-status" class="hint trim-sample-guidance-status">样本辅助默认关闭，仅在高精度人声模型下生效。</p>
+                <button id="manage-trim-samples-btn" class="btn btn--ghost btn--slim">管理样本</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card operation-card">
+        <div class="card__head">
+          <h2>推荐流程</h2>
+          <p>导入音频后先转换标准 WAV，再到转换后总览中按需降噪、增幅、裁剪和复核。</p>
+        </div>
+        <div class="operation-grid">
+          <article class="operation-panel">
+            <h3 class="operation-panel__title">音频处理</h3>
+            <ol class="recommended-flow">
+              <li>导入音频</li>
+              <li>仅转换标准 WAV</li>
+              <li>转换后总览中精修</li>
+              <li>导出结果</li>
+            </ol>
+            <div class="button-grid button-grid--wide operation-actions">
+              <button id="convert-btn" class="btn btn--accent">仅转换（标准 WAV）</button>
+              <button id="retry-btn" class="btn btn--ghost">重试失败项</button>
+              <button id="export-btn" class="btn btn--ghost">导出结果</button>
+            </div>
+            <p class="hint">若已选择任务，则仅处理选中的任务；未选择时默认处理当前列表中的全部音频。</p>
+            <div class="operation-process-excel">
+              <div class="operation-excel-top">
+                <h4 class="operation-process-excel__title">客户定制：Excel 话术回填</h4>
+                <button id="excel-process-btn" class="btn btn--accent">生成结果</button>
+              </div>
+              <div class="operation-excel-grid">
+                <label class="field">
+                  <span>源话术工作簿</span>
+                  <div class="field__inline">
+                    <input id="excel-source-input" type="text" placeholder="请选择源话术 Excel">
+                    <button id="excel-source-btn" class="btn btn--ghost">选择文件</button>
+                  </div>
+                </label>
+                <label class="field field--compact operation-excel-meta">
+                  <span>QA 模板版本</span>
+                  <select id="excel-qa-template-select"></select>
+                </label>
+              </div>
+              <div class="excel-footer excel-footer--compact">
+                <div id="excel-result-summary" class="excel-summary hidden"></div>
+              </div>
+              <div id="excel-ending-warnings" class="excel-ending-warnings hidden"></div>
+              <div id="excel-result-files" class="excel-result-files hidden">
+                <div class="excel-result-item">
+                  <span>QA 表输出</span>
+                  <strong id="excel-qa-output"></strong>
+                </div>
+                <div class="excel-result-item">
+                  <span>导入模板输出</span>
+                  <strong id="excel-import-output"></strong>
+                </div>
+              </div>
+            </div>
+          </article>
+          <article class="operation-panel">
+            <h3 class="operation-panel__title">波形预览</h3>
+            <div class="stat-grid">
+              <div class="stat-box">
+                <span>任务总数</span>
+                <strong id="total-count">0</strong>
+              </div>
+              <div class="stat-box">
+                <span>已转换</span>
+                <strong id="converted-count">0</strong>
+              </div>
+              <div class="stat-box">
+                <span>已裁剪</span>
+                <strong id="trimmed-count">0</strong>
+              </div>
+              <div class="stat-box">
+                <span>失败项</span>
+                <strong id="failed-count">0</strong>
+              </div>
+            </div>
+            <div class="button-grid button-grid--double operation-overview-actions">
+              <button id="open-source-overview-btn" class="btn btn--primary">原始格式总览</button>
+              <button id="open-converted-overview-btn" class="btn btn--primary">转换后总览</button>
+            </div>
+            <p id="overview-hint" class="hint">请先导入任务，随后即可打开任意波形总览。</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="main-grid">
+        <article class="card">
+          <div class="card__head">
+            <h2>任务列表</h2>
+            <p id="task-summary">当前暂无任务</p>
+          </div>
+          <div class="table-toolbar">
+            <label class="switch">
+              <input id="select-all-checkbox" type="checkbox">
+              <span>全选当前列表</span>
+            </label>
+            <span class="hint">可多选后批量执行转换、裁剪与降噪。</span>
+          </div>
+          <div class="table-wrap">
+            <table class="task-table">
+              <thead>
+                <tr>
+                  <th class="checkbox-col"></th>
+                  <th>文件名</th>
+                  <th>格式</th>
+                  <th>时长</th>
+                  <th>采样率</th>
+                  <th>声道</th>
+                  <th>状态</th>
+                  <th>最终文件</th>
+                  <th>处理步骤</th>
+                  <th>错误 / 提醒</th>
+                </tr>
+              </thead>
+              <tbody id="task-table-body"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <div class="right-stack">
+          <article class="card">
+            <div class="card__head">
+              <h2>处理状态</h2>
+              <p id="status-text">准备就绪</p>
+            </div>
+            <div class="progress-box">
+              <div class="progress-bar">
+                <div id="progress-fill" class="progress-bar__fill"></div>
+              </div>
+              <span id="progress-label">0 / 0</span>
+            </div>
+          </article>
+
+          <article class="card log-card">
+            <div class="card__head">
+              <h2>运行日志</h2>
+              <p>记录导入、转换、裁剪、降噪和导出的关键过程。</p>
+            </div>
+            <div id="log-list" class="log-list"></div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="overview-modal" class="modal hidden">
+    <div class="modal__backdrop"></div>
+    <div class="modal__panel">
+      <div class="overview-toolbar">
+        <div class="modal__head">
+          <div class="modal__title-group">
+            <p id="modal-eyebrow" class="hero__eyebrow">Waveform Overview</p>
+            <h2 id="modal-title">波形总览</h2>
+            <p id="modal-note" class="modal__note"></p>
+          </div>
+          <button id="close-modal-btn" class="icon-btn" aria-label="关闭">←</button>
+        </div>
+      </div>
+      <div class="modal__summary">
+        <div class="overview-toolbar__topline">
+          <div class="overview-toolbar__stats">
+            <span id="modal-count-badge" class="badge"></span>
+            <span id="modal-scale-badge" class="badge badge--muted"></span>
+            <span id="modal-noise-badge" class="badge badge--muted hidden"></span>
+          </div>
+          <div class="overview-toolbar__actions">
+            <button id="modal-batch-gain-btn" class="btn btn--accent hidden">批量增幅</button>
+            <button id="modal-batch-smart-noise-btn" class="btn btn--accent hidden">批量智能降噪</button>
+            <button id="modal-batch-noise-btn" class="btn btn--primary hidden">批量降噪</button>
+            <button id="modal-preview-smart-trim-btn" class="btn btn--ghost hidden">预览智能裁剪范围</button>
+            <button id="modal-batch-trim-btn" class="btn btn--primary hidden">批量裁剪</button>
+          </div>
+        </div>
+        <div id="modal-selection-mode-panel" class="overview-toolbar__selection hidden">
+          <span id="modal-selection-mode-label" class="badge badge--muted">框选模式：噪声样本</span>
+          <div class="overview-selection-actions">
+            <button id="modal-noise-mode-btn" class="btn btn--ghost is-active" data-selection-mode="noise">噪声框选</button>
+            <button id="modal-trim-mode-btn" class="btn btn--ghost" data-selection-mode="trim">删除/裁剪框选</button>
+            <button id="modal-insert-mode-btn" class="btn btn--ghost" data-selection-mode="insert">插空选点</button>
+          </div>
+        </div>
+        <div class="overview-toolbar__view">
+          <label class="field field--compact overview-toolbar__zoom">
+            <span>波形缩放</span>
+            <div class="field__inline field__inline--tight">
+              <input id="wave-zoom-input" class="range-input" type="range" min="100" max="1000" step="25" value="100">
+              <strong id="wave-zoom-label" class="range-value">100%</strong>
+            </div>
+          </label>
+          <div id="modal-gain-panel" class="overview-toolbar__gain hidden">
+            <div class="overview-toolbar__row">
+              <label class="field field--compact">
+                <span>增幅模式</span>
+                <select id="gain-mode-select">
+                  <option value="loudnorm">智能增幅</option>
+                  <option value="fixed">普通增幅</option>
+                  <option value="dynaudnorm">均衡增幅</option>
+                </select>
+              </label>
+              <label id="gain-db-field" class="field field--compact">
+                <span>增益值</span>
+                <input id="gain-db-input" type="number" min="-12" max="24" step="0.5" value="6">
+              </label>
+              <label id="gain-preset-field" class="field field--compact hidden">
+                <span>响度预设</span>
+                <select id="gain-preset-select">
+                  <option value="recommended">回听推荐</option>
+                  <option value="louder">较响</option>
+                  <option value="conservative">保守</option>
+                </select>
+              </label>
+              <label id="gain-intensity-field" class="field field--compact hidden">
+                <span>均衡强度</span>
+                <select id="gain-intensity-select">
+                  <option value="medium">中</option>
+                  <option value="low">低</option>
+                  <option value="high">高</option>
+                </select>
+              </label>
+              <label id="gain-preserve-field" class="switch hidden">
+                <input id="gain-preserve-toggle" type="checkbox" checked>
+                <span>保留动态层次</span>
+              </label>
+            </div>
+          </div>
+          <div id="modal-padding-panel" class="overview-toolbar__padding hidden">
+            <label class="field field--compact">
+              <span>段前空白</span>
+              <input id="silence-lead-input" type="number" min="0" max="5000" step="10" value="300">
+            </label>
+            <label class="field field--compact">
+              <span>段后空白</span>
+              <input id="silence-tail-input" type="number" min="0" max="5000" step="10" value="300">
+            </label>
+            <label class="field field--compact">
+              <span>段中空白</span>
+              <input id="silence-insert-input" type="number" min="0" max="5000" step="10" value="300">
+            </label>
+          </div>
+        </div>
+        <div id="modal-processing-progress" class="overview-progress hidden">
+          <div class="overview-progress__meta">
+            <strong id="modal-processing-title">处理中</strong>
+            <span id="modal-processing-label">0 / 0</span>
+          </div>
+          <div class="overview-progress__bar">
+            <div id="modal-processing-fill" class="overview-progress__fill"></div>
+          </div>
+        </div>
+      </div>
+      <p id="modal-skipped" class="warning hidden"></p>
+      <div id="overview-list" class="overview-list"></div>
+    </div>
+  </div>
+
+  <div id="trim-sample-modal" class="modal trim-sample-modal hidden">
+    <div class="modal__backdrop"></div>
+    <div class="modal__panel trim-sample-modal__panel">
+      <div class="modal__head">
+        <div class="modal__title-group">
+          <p class="hero__eyebrow">Trim Samples</p>
+          <h2>裁剪样本管理</h2>
+          <p class="modal__note">移除错误标注后，样本辅助特征会在下次启用时重新生成。</p>
+        </div>
+        <button id="close-trim-sample-modal-btn" class="icon-btn" aria-label="关闭">×</button>
+      </div>
+      <div class="trim-sample-manager__toolbar">
+        <span id="trim-sample-manager-summary" class="badge">正在加载样本</span>
+        <div class="trim-sample-manager__actions">
+          <button id="reload-trim-samples-btn" class="btn btn--ghost btn--slim">刷新</button>
+          <button id="remove-selected-trim-samples-btn" class="btn btn--primary btn--slim" disabled>移除选中</button>
+        </div>
+      </div>
+      <div id="trim-sample-list" class="trim-sample-list"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

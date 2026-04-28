@@ -1,0 +1,59 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local settings and generated previews
+app_settings.json
+temp_ui_preview.png
+*.log
+
+# Runtime output and temporary data
+logs/
+output/
+temp/
+bundle/runtime-manifest.json
+输出结果/
+本地样本集/
+处理流程
+
+# Build artifacts
+build/
+dist/
+build_*/
+dist_*/
+build_fallback_*/
+dist_fallback_*/
+
+# Documents, notes, and patches
+*.md
+docs/
+patches/
+release_patches/
+
+# Samples and templates
+scripts/seed_trim_sample_dataset.py
+QA模板/
+QA*/
+assets/excel_templates/
+*.xlsx
+*.xls
+*.csv
+*.tsv
+
+# Local models and runtime binaries
+models/
+tools/ffmpeg/
+
+# Audio and video samples
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.aac
+*.mp4
+*.mov
+*.avi

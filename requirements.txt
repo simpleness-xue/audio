@@ -1,0 +1,15 @@
+PySide6>=6.7
+numpy>=1.26
+soundfile>=0.12
+pandas>=2.2
+openpyxl>=3.1
+xlrd>=2.0
+torch>=2.0
+torchaudio>=2.0
+deepfilternet>=0.5
+funasr>=1.1
+modelscope>=1.17
+onnxruntime>=1.18
+tiktoken>=0.12
+addict>=2.4
+more_itertools>=11.0
